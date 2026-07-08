@@ -532,11 +532,12 @@ def view(tui: UniInfoTUI, _id: tuple[str, ...]) -> None:  # FIXME: 查看v2问�
             else:
                 val_str = str(ans.value)
 
-            status_str = (
-                '[bold green]✔ 通过[/bold green]'
-                if ans.is_valid
-                else '[bold red]❌ 异常[/bold red]'
-            )
+            if ans.valid is True:
+                status_str = '[bold green]✔ 通过[/bold green]'
+            elif ans.valid is False:
+                status_str = '[bold red]❌ 异常[/bold red]'
+            else:
+                status_str = '[dim]未校验[/dim]'
             err_msg = ans.error_msg or ''
 
             table.add_row(f'Q{q_num}', val_str, status_str, err_msg)
