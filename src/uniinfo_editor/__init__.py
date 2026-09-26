@@ -310,8 +310,9 @@ class UniInfoTUI:
                 issue_ids.update(issue_ids_list)
         if not issue_ids:
             return ''
+        # GitHub 只对「关键词 + 单个 issue」的组合生效，`Fixes #1, #2` 关不掉 #2
         sorted_ids = sorted(issue_ids, key=lambda x: int(x))
-        return 'Fixes ' + ', '.join(f'#{i}' for i in sorted_ids)
+        return ', '.join(f'Fix #{i}' for i in sorted_ids)
 
 
 def sorted_files_completion(
