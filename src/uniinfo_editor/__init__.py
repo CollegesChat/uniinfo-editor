@@ -126,6 +126,13 @@ def _q_num_extractor(col: Any) -> int | None:
     return int(match.group(1)) if match else None
 
 
+class _FileOnly(logging.Filter):
+    """带 `no_console` 标记的记录只进日志文件，控制台交给调用方自己原样输出"""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not getattr(record, 'no_console', False)
+
+
 def setup_logger() -> logging.Logger:
     logger = logging.getLogger('uniinfo')
     logger.setLevel(logging.DEBUG)
@@ -134,6 +141,7 @@ def setup_logger() -> logging.Logger:
     ch = RichHandler(
         rich_tracebacks=True, markup=True, show_time=False, show_path=False
     )
+    ch.addFilter(_FileOnly())
     ch.setLevel(logging.DEBUG)
     ch.setFormatter(logging.Formatter('%(message)s'))
 
@@ -345,19 +353,16 @@ class UniInfoTUI:
         return match_count
 
     def _make_fixes_line(self) -> str:
-        issue_ids: set[str] = set()
-        # 🚀 简化：直接对扁平化的 issue_ids_list 进行解包判定
-        for issue_ids_list in self.modified_log.values():
-            if issue_ids_list:
-                issue_ids.update(issue_ids_list)
-        for _, issue_ids_list in self.normalize_log + self.rename_log:
-            if issue_ids_list:
-                issue_ids.update(issue_ids_list)
+        logs = (
+            *self.modified_log.values(),
+            *(ids for _, ids in self.normalize_log + self.rename_log),
+        )
+        issue_ids = {i for ids in logs if ids for i in ids}
         if not issue_ids:
             return ''
-        # GitHub 只对「关键词 + 单个 issue」的组合生效，`Fixes #1, #2` 关不掉 #2
-        sorted_ids = sorted(issue_ids, key=lambda x: int(x))
-        return ', '.join(f'Fix #{i}' for i in sorted_ids)
+        # GitHub 只对「关键词 + 单个 issue」的组合生效，`Fixes #1, #2` 关不掉 #2；
+        # capitalize 顺手把首个关键词的首字母顶上去
+        return ', '.join(f'fix #{i}' for i in sorted(issue_ids, key=int)).capitalize()
 
 
 def sorted_files_completion(
@@ -681,14 +686,15 @@ ${fixes}""")
             )
         )
 
-    logger.info(
-        TEMPLATE.substitute(
-            deleted='\n'.join(deleted) if deleted else '无',
-            normalized='\n'.join(normalized) if normalized else '无',
-            renamed='\n'.join(renamed) if renamed else '无',
-            fixes=tui._make_fixes_line() if git else '',
-        )
+    md = TEMPLATE.substitute(
+        deleted='\n'.join(deleted) if deleted else '无',
+        normalized='\n'.join(normalized) if normalized else '无',
+        renamed='\n'.join(renamed) if renamed else '无',
+        fixes=tui._make_fixes_line() if git else '',
     )
+    logger.info(md, extra={'no_console': True})
+    # 直接输出，别让 RichHandler 把长行折开（会把 `Fix` 和 `#363` 拆断）
+    Console(soft_wrap=True, markup=False).print(md)
 
 
 @cli_group.command()
