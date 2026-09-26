@@ -477,7 +477,11 @@ def mode(tui: UniInfoTUI, version: Literal['v1', 'v2']) -> None:
         logger.info('正在基于新版本的 Schema 题目映射规则刷新缓存数据解析层...')
 
 
-@cli_group.command()
+# 这两个命令没有任何 option，放开「未知选项」即可让 - 开头的校名直接当参数
+_SCHOOL_NAME_CMD = {'context_settings': {'ignore_unknown_options': True}}
+
+
+@cli_group.command(**_SCHOOL_NAME_CMD)
 @click.argument('oldname', metavar='oldName')
 @click.argument('newname', metavar='newName')
 @click.argument('issue_ids', nargs=-1, metavar='[issueId...]')
@@ -492,7 +496,7 @@ def normalize(
         )
 
 
-@cli_group.command()
+@cli_group.command(**_SCHOOL_NAME_CMD)
 @click.argument('oldname', metavar='oldName')
 @click.argument('newname', metavar='newName')
 @click.argument('issue_ids', nargs=-1, metavar='[issueId...]')
