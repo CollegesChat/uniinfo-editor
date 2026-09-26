@@ -223,7 +223,9 @@ class UniInfoTUI:
                 continue
 
             try:
-                args = shlex.split(line)
+                args = shlex.split(line, comments=True)
+                if not args:  # 纯注释行
+                    continue
                 cli_group.main(args=args, standalone_mode=False, obj=self)
             except SystemExit:
                 break
