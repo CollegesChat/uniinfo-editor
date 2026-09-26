@@ -352,6 +352,60 @@ class UniInfoTUI:
             )
         return match_count
 
+    def set_school_name_by_id(
+        self, ids: tuple[str, ...], newname: str
+    ) -> list[str] | None:
+        """按答卷 ID 定向设置学校名，返回被改行的旧值；数据未就绪返回 None"""
+        if self.df is None:
+            logger.error('基础数据未加载，请执行 load 指令')
+            return None
+
+        school_col = self.get_school_column()
+        if not school_col:
+            logger.error(
+                f'在当前 {self.mode} 模式下未匹配到合法的学校题号（已配置硬编码题号: {SCHOOL_QNUMS.get(self.mode)}）'
+            )
+            return None
+
+        qid_to_idx = self.id_to_row_index()
+        if qid_to_idx is None:
+            logger.error('未加载任何 CSV 数据，请先执行 load 加载数据！')
+            return None
+
+        missing = [i for i in ids if i not in qid_to_idx]
+        if missing:
+            logger.warning(f'以下 ID 不在当前数据中，已跳过: {", ".join(missing)}')
+
+        idxs = [qid_to_idx[i] for i in ids if i in qid_to_idx]
+        if not idxs:
+            return None
+
+        values = self.df[school_col].cast(pl.String).to_list()
+        old_values = [str(values[i]) for i in idxs]
+
+        self.df = (
+            self.df.with_row_index()
+            .with_columns(
+                pl.when(pl.col('index').is_in(idxs))
+                .then(pl.lit(newname))
+                .otherwise(pl.col(school_col))
+                .alias(school_col)
+            )
+            .drop('index')
+        )
+        logger.info(
+            f'🎉 已将 {len(idxs)} 条答卷 (ID: {", ".join(i for i in ids if i in qid_to_idx)}) 的学校名设为 "{newname}"'
+        )
+        for old in dict.fromkeys(old_values):
+            left = int(
+                (
+                    self.df[school_col].cast(pl.String).str.strip_chars() == old.strip()
+                ).sum()
+            )
+            if left:
+                logger.info(f'另有 {left} 条记录仍写作 "{old}"，本次未改动')
+        return old_values
+
     def _make_fixes_line(self) -> str:
         logs = (
             *self.modified_log.values(),
@@ -506,14 +560,36 @@ def normalize(
 
 
 @cli_group.command(**_SCHOOL_NAME_CMD)
-@click.argument('oldname', metavar='oldName')
-@click.argument('newname', metavar='newName')
-@click.argument('issue_ids', nargs=-1, metavar='[issueId...]')
+@click.option(
+    '--id',
+    'answer_ids',
+    multiple=True,
+    metavar='ID',
+    help='按答卷 ID 定向改名（可重复）；给出时首个参数即新校名，旧名从数据里读',
+)
+@click.argument('args', nargs=-1, required=True, metavar='oldName newName [issueId...]')
 @click.pass_obj
 def rename(
-    tui: UniInfoTUI, oldname: str, newname: str, issue_ids: tuple[str, ...]
+    tui: UniInfoTUI, answer_ids: tuple[str, ...], args: tuple[str, ...]
 ) -> None:
     """学校正式更名（学校本身改了名，旧名失效）"""
+    if answer_ids:
+        if not args:
+            logger.error('参数不足：--id 模式下需要提供新校名')
+            return
+        newname, *issue_ids = args
+        old_values = tui.set_school_name_by_id(answer_ids, newname)
+        if old_values is None:
+            return
+        issue = list(issue_ids) if issue_ids else None
+        for old in dict.fromkeys(old_values):
+            tui.rename_log.append(((old, newname), issue))
+        return
+
+    if len(args) < 2:
+        logger.error('参数不足：需要 oldName newName')
+        return
+    oldname, newname, *issue_ids = args
     if tui.replace_school_name(oldname, newname) is not None:
         tui.rename_log.append(
             ((oldname, newname), list(issue_ids) if issue_ids else None)
