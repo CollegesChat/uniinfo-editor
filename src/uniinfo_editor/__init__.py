@@ -222,21 +222,25 @@ class UniInfoTUI:
             if not line.strip():
                 continue
 
-            try:
-                args = shlex.split(line, comments=True)
-                if not args:  # 纯注释行
+            # 粘贴多行时 prompt_toolkit 会把整段当一次输入返回，逐行执行
+            for single in line.splitlines():
+                if not single.strip():
                     continue
-                cli_group.main(args=args, standalone_mode=False, obj=self)
-            except SystemExit:
-                break
-            except click.ClickException as e:
-                logger.error(f'输入有误: {e.format_message()}')
-            except click.Abort:
-                continue
-            except ValueError:
-                logger.error('语法错误: 请检查闭合引号')
-            except Exception as e:
-                logger.exception(f'系统内部错误: {e}')
+                try:
+                    args = shlex.split(single, comments=True)
+                    if not args:  # 纯注释行
+                        continue
+                    cli_group.main(args=args, standalone_mode=False, obj=self)
+                except SystemExit:
+                    return
+                except click.ClickException as e:
+                    logger.error(f'输入有误: {e.format_message()}')
+                except click.Abort:
+                    continue
+                except ValueError:
+                    logger.error('语法错误: 请检查闭合引号')
+                except Exception as e:
+                    logger.exception(f'系统内部错误: {e}')
 
     def _get_parsed_data(self) -> QuestionnaireData | None:
         """按需构建并缓存 QuestionnaireData 实例（df 或 mode 变更时自动重建）"""
