@@ -405,7 +405,7 @@ def alias(
         logger.error('基础数据未加载，请执行 load 指令')
         return
 
-    school_col = tui._get_school_column()
+    school_col = tui.get_school_column()
     if not school_col:
         logger.error(
             f'在当前 {tui.mode} 模式下未匹配到合法的学校题号（已配置硬编码题号: {SCHOOL_QNUMS.get(tui.mode)}）'
