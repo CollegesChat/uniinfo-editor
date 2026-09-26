@@ -42,8 +42,14 @@ type IssueId = list[str] | None
 # ⚙️ 全局业务配置项
 # =====================================================================
 SCHOOL_QNUMS = {
-    'v1': 6,  # v1版本问卷中，学校名字所在的题号
-    'v2': 8,  # v2版本问卷中，学校名字所在的题号
+    'v1': 4,  # 「您的学校全称是？」→ v1 CSV 列名 `Q4`
+    'v2': 2,  # 「你的学校是全称是？」→ v2 CSV 列名 `2、你的学校是全称是？`
+}
+
+# `load` 无参数时，按模式依次尝试的默认文件名
+DEFAULT_CSVS: dict[str, tuple[str, ...]] = {
+    'v1': ('v1.csv', 'v1.additions.csv'),
+    'v2': ('v2.csv',),
 }
 
 # 全局插件注册路由表
@@ -116,7 +122,7 @@ def setup_logger() -> logging.Logger:
 def scan_folders(*folders: str) -> dict[str, Path]:
     pattern = {'.csv'}
     if not folders:
-        folders = ('university-information', 'questionnaires')
+        folders = ('university-information', 'datas')
 
     gens: list[Iterator[Path]] = [
         Path(folder).rglob('*')
@@ -240,7 +246,8 @@ class UniInfoTUI:
         self._response_cache[idx] = res_obj
         return res_obj
 
-    def _get_school_column(self) -> str | None:
+    def get_school_column(self) -> str | None:
+        """定位学校名称列；v1 列名形如 `Q4`，v2 列名形如 `2、你的学校是全称是？`"""
         if self.df is None:
             return None
 
@@ -248,14 +255,10 @@ class UniInfoTUI:
         if target_qnum is None:
             return None
 
-        pattern = re.compile(r'^(\d+)[、\.,，\s]?')
-
-        def _is_target_column(col: Any) -> bool:
-            match = pattern.match(str(col))
-            return match is not None and int(match.group(1)) == target_qnum
+        pattern = re.compile(rf'^Q?{target_qnum}(?:[、(.,，\s]|$)')
 
         return next(
-            (str(col) for col in self.df.columns if _is_target_column(col)), None
+            (str(col) for col in self.df.columns if pattern.match(str(col))), None
         )
 
     def _make_fixes_line(self) -> str:
@@ -314,10 +317,15 @@ def cli_group() -> None:
 def load(tui: UniInfoTUI, file: Path | None) -> None:
     """加载原始问卷数据文件（仅支持 CSV）"""
     if file is None:
-        if 'results_desensitized.csv' in auto_scan:
-            tui.csv = auto_scan['results_desensitized.csv']
+        candidates = DEFAULT_CSVS.get(tui.mode, ())
+        for name in candidates:
+            if name in auto_scan:
+                tui.csv = auto_scan[name]
+                break
         else:
-            logger.error('自动加载出错，请确保当前目录下存在 results_desensitized.csv')
+            logger.error(
+                f'自动加载出错，请确保当前目录下存在 {"/".join(candidates)}'
+            )
             return
     elif file.suffix == '.csv':
         tui.csv = file
