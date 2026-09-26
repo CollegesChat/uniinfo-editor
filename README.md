@@ -13,7 +13,8 @@ UniInfo Editor 是一个文本用户界面工具，用于管理和编辑大学�
 | `rename oldName newName [issueId...]`| 学校正式更名（学校改名 / 原名填错）                    |
 | `rename --id ID newName [issueId...]`| 按答卷 ID 定向改名（旧名从数据里读，可重复给 --id）    |
 | `del ID [issueId...]`                | 删除记录                                               |
-| `exit`                               | 退出程序                                               |
+| `exit`                               | 退出程序（Ctrl-D 同效，Ctrl-C 开始新循环）             |
+| Ctrl-J / Alt-Enter                   | 换行但不执行（Enter 提交执行）                         |
 | `generate  [--git]`                  | 生成修改日志（Markdown 格式）                          |
 | `view ID [ID ...]`                   | 查看记录                                               |
 
