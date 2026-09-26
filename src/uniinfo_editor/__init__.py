@@ -28,7 +28,6 @@ from wenjuanxing_parser.models import (
     BasicData,
     ChosenOption,
     QuestionnaireData,
-    QuestionnaireResponse,
     UserAnswer,
 )
 from yaml12 import parse_yaml
@@ -142,7 +141,6 @@ class UniInfoTUI:
     session: PromptSession
     csv: Path | None
     df: pl.DataFrame | None  # 统一的 SSOT 数据底座
-    data: dict[ID, QuestionnaireResponse]  # 强类型实体映射
     mode: Literal['v1', 'v2']  # 当前问卷版本激活模式
     schemas: dict[str, dict[int, Any]]  # 集中管理各版本的 questions_map
     modified_log: dict[
@@ -160,7 +158,6 @@ class UniInfoTUI:
         # 内部状态初始化
         self.csv = None
         self.df = None
-        self.data = {}
         self.mode = 'v1'
         self.modified_log = {}
         self.normalize_log = []
@@ -262,6 +259,15 @@ class UniInfoTUI:
         return next(
             (str(col) for col in self.df.columns if pattern.match(str(col))), None
         )
+
+    def id_to_row_index(self) -> dict[str, int] | None:
+        """按模式对应的 ID 列（v1 答题序号 / v2 序号）建立 ID -> 物理行号映射"""
+        if self.df is None:
+            return None
+        id_col = '答题序号' if self.mode == 'v1' else '序号'
+        if id_col not in self.df.columns:
+            return None
+        return {str(val): idx for idx, val in enumerate(self.df[id_col].to_list())}
 
     def replace_school_name(self, oldname: str, newname: str) -> int | None:
         """把学校名列里的 oldname 全量替换为 newname；返回命中条数，数据未就绪返回 None"""
@@ -467,18 +473,18 @@ def rename(
 @click.pass_obj
 def delete_record(tui: UniInfoTUI, id: str, issue_ids: tuple[str, ...]) -> None:
     """删除指定 ID 的数据记录"""
-    if id not in tui.data:
+    qid_to_idx = tui.id_to_row_index()
+    if tui.df is None or qid_to_idx is None:
+        logger.error('未加载任何 CSV 数据，请先执行 load 加载数据！')
+        return
+
+    idx = qid_to_idx.get(id)
+    if idx is None:
         logger.error(f'记录 ID {id} 不存在')
         return
 
-    if tui.df is not None:
-        import polars as pl
-
-        # 使用 filter 过滤掉指定物理 ID 所在的行
-        id_col = '答题序号' if tui.mode == 'v1' else '序号'
-        tui.df = tui.df.filter(pl.col(id_col).cast(pl.String) != str(id))
-
-    del tui.data[id]
+    # 按物理行号剔除，避免同 ID 重复行被一并删掉
+    tui.df = tui.df.with_row_index().filter(pl.col('index') != idx).drop('index')
     tui.modified_log[id] = list(issue_ids) if issue_ids else None
     logger.info(f'物理删除回答记录 {id}，已记录修补依赖 issueIds={list(issue_ids)}')
 
@@ -488,16 +494,12 @@ def delete_record(tui: UniInfoTUI, id: str, issue_ids: tuple[str, ...]) -> None:
 @click.pass_obj
 def view(tui: UniInfoTUI, _id: tuple[str, ...]) -> None:  # FIXME: 查看v2问卷会读取v1数据
     """查看一条或多条数据记录（集成动态弱校验规则状态）"""
-    if tui.df is None:
-        logger.error('未加载任何 CSV 数据，请先执行 load 加载数据！')
+    qid_to_idx = tui.id_to_row_index()
+    if qid_to_idx is None:
+        logger.error(
+            f'未加载任何 CSV 数据，或当前 {tui.mode} 模式下缺少序号列，请先执行 load 加载数据！'
+        )
         return
-
-    # 构建从 “答题序号/序号” 映射到 “物理行号(idx)” 的查找字典
-    id_col_name = '答题序号' if tui.mode == 'v1' else '序号'
-    # 通过将该列转为字符串后，与行号序列结合做 map
-    qid_to_idx = {
-        str(val): idx for idx, val in enumerate(tui.df[id_col_name].to_list())
-    }
 
     for rid in _id:
         idx = qid_to_idx.get(rid)
