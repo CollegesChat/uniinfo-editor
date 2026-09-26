@@ -406,9 +406,14 @@ def load(tui: UniInfoTUI, file: Path | None) -> None:
             )
             return
     elif file.suffix == '.csv':
-        tui.csv = file
+        # 补全给的是文件名，真实路径在 auto_scan 里
+        tui.csv = file if file.exists() else auto_scan.get(file.name, file)
     else:
         logger.error('参数错误: 只能加载扩展名为 .csv 的问卷数据文件')
+        return
+
+    if not tui.csv.exists():
+        logger.error(f'文件不存在: {smart_path(tui.csv)}')
         return
 
     logger.info(f'加载文件: CSV = {smart_path(tui.csv)}')
