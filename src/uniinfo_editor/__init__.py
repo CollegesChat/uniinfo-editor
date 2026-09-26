@@ -15,6 +15,7 @@ import polars as pl
 from click import Group
 from click_repl import ClickCompleter
 from prompt_toolkit import PromptSession
+from prompt_toolkit.key_binding import KeyBindings
 from rich.console import Console
 from rich.logging import RichHandler
 from rich.table import Table
@@ -176,6 +177,26 @@ def scan_folders(*folders: str) -> dict[str, Path]:
     return ret
 
 
+def make_repl_bindings() -> KeyBindings:
+    """Enter 提交执行，Ctrl-J / Alt-Enter 只换行。
+
+    终端里 Ctrl-Enter 与 Enter 同为 CR(0x0D)、Shift-Enter 也大多发 CR，
+    无法区分；LF(0x0A) 的 Ctrl-J 与 ESC+CR 才是可靠可用的「第二回车」。
+    """
+    kb = KeyBindings()
+
+    @kb.add('enter')
+    def _submit(event) -> None:  # type: ignore[no-untyped-def]
+        event.current_buffer.validate_and_handle()
+
+    @kb.add('c-j')
+    @kb.add('escape', 'enter')
+    def _newline(event) -> None:  # type: ignore[no-untyped-def]
+        event.current_buffer.newline()
+
+    return kb
+
+
 class UniInfoTUI:
     completer: ClickCompleter
     session: PromptSession
@@ -193,7 +214,11 @@ class UniInfoTUI:
     def __init__(self) -> None:
         ctx = click.Context(cli_group)
         self.completer = ClickCompleter(cli_group, ctx)
-        self.session = PromptSession(completer=self.completer)
+        self.session = PromptSession(
+            completer=self.completer,
+            multiline=True,
+            key_bindings=make_repl_bindings(),
+        )
 
         # 内部状态初始化
         self.csv = None
@@ -216,7 +241,8 @@ class UniInfoTUI:
     def run(self) -> None:
         print("""欢迎使用 University Information Editor CLI。
 输入 help 或 ? 查看命令。
-输入 exit / Ctrl-D 退出程序，Ctrl-C 开始新的循环。""")
+输入 exit / Ctrl-D 退出程序，Ctrl-C 开始新的循环。
+换行但不执行：Ctrl-J 或 Alt-Enter（Enter 提交执行）。""")
         while True:
             try:
                 line = self.session.prompt(f'(editor)[{self.mode}] ')
