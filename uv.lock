@@ -341,7 +341,7 @@ requires-dist = [
     { name = "prompt-toolkit", specifier = ">=3.0.51" },
     { name = "py-yaml12", specifier = ">=0.1.0" },
     { name = "rich", specifier = ">=14.1.0" },
-    { name = "wenjuanxing-parser", specifier = ">=0.3.0b1" },
+    { name = "wenjuanxing-parser", specifier = ">=0.4.1" },
 ]
 provides-extras = ["plugin"]
 
@@ -394,14 +394,14 @@ wheels = [
 
 [[package]]
 name = "wenjuanxing-parser"
-version = "0.3.0b1"
+version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastexcel" },
     { name = "polars" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/44/b0/38fba1941c504a66fdae375dc6330de12c37e948daabe4445f31932de0fc/wenjuanxing_parser-0.3.0b1.tar.gz", hash = "sha256:9df5bbb81d702e93bbb390ab0ca9079978f67669ff75f8112610331d0662328a", size = 65514, upload-time = "2026-07-07T16:38:32.606Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b6/9d/743a3b596d2ac7d4cee42e75875f3d890a60f954ec569cf76278eef85d01/wenjuanxing_parser-0.4.1.tar.gz", hash = "sha256:50b388637743211492416381254ed53a33fef7879699ccc2df1695f8493d8e82", size = 66935, upload-time = "2026-09-25T04:03:44.281Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c1/0b/e2813c709d1d433b362c41993a16336161d2d99d82483d7cb71bd370d530/wenjuanxing_parser-0.3.0b1-py3-none-any.whl", hash = "sha256:4d8a5949646b1e3f81eb857e3126805251d2c000c61b821db63c96281e060f6f", size = 30761, upload-time = "2026-07-07T16:38:31.534Z" },
+    { url = "https://files.pythonhosted.org/packages/c9/3f/3050108dd268158a79af2594f06ab21e95c35ae15a6dbcd02ed4402c10f2/wenjuanxing_parser-0.4.1-py3-none-any.whl", hash = "sha256:f0c607f0f79a075f07c99696ae3eea4e6fa09079e1fc38eb8074d93ac2a519a7", size = 23242, upload-time = "2026-09-25T04:03:43.324Z" },
 ]

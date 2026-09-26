@@ -2,7 +2,7 @@ import itertools
 import logging
 import re
 import shlex
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
 from importlib import metadata
 from pathlib import Path
@@ -26,8 +26,8 @@ from wenjuanxing_parser import (
 from wenjuanxing_parser.models import (
     IP,
     BasicData,
-    ChosenOption,
     QuestionnaireData,
+    SelectedOption,
     UserAnswer,
 )
 from yaml12 import parse_yaml
@@ -82,16 +82,48 @@ class _LegacyBasicData(BasicData):
         )
 
 
-def _v1_meta_extractor(df: Any, idx: Any) -> BasicData | None:
-    row = df.row(idx, named=True)
-    return _LegacyBasicData(
-        answer_date=datetime.fromisoformat(str(row['开始时间'])),
-        num=int(row['答题序号']),
-        time_used=timedelta(0),
-        source='null',
-        source_detail='null',
-        ip=IP(address='127.0.0.1', location='null'),
-    )
+def _parse_answer_date(raw: Any) -> datetime:
+    """v1 导出是 ISO，v2 导出是 2026/9/18 19:20:55"""
+    text = str(raw)
+    for fmt in ('%Y/%m/%d %H:%M:%S', '%Y-%m-%d %H:%M:%S'):
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return datetime.fromisoformat(text)
+
+
+def _make_meta_extractor(
+    date_col: str, num_col: str
+) -> Callable[[Any, Any], BasicData | None]:
+    """两版问卷的 meta 只有列名不同；耗时 / 来源 / IP 导出里都没有，统一填占位值"""
+
+    def _extractor(df: Any, idx: Any) -> BasicData | None:
+        row = df.row(idx, named=True)
+        return _LegacyBasicData(
+            answer_date=_parse_answer_date(row[date_col]),
+            num=int(row[num_col]),
+            time_used=timedelta(0),
+            source='null',
+            source_detail='null',
+            ip=IP(address='127.0.0.1', location='null'),
+        )
+
+    return _extractor
+
+
+META_EXTRACTORS: dict[str, Callable[[Any, Any], BasicData | None]] = {
+    'v1': _make_meta_extractor('开始时间', '答题序号'),
+    'v2': _make_meta_extractor('提交答卷时间', '序号'),
+}
+
+# v1 列名 `Q4`，v2 列名 `2、…`；parser 默认只认后者
+_Q_NUM_PATTERN = re.compile(r'^Q?(\d+)(?:[、.(]|$)')
+
+
+def _q_num_extractor(col: Any) -> int | None:
+    match = _Q_NUM_PATTERN.match(str(col))
+    return int(match.group(1)) if match else None
 
 
 def setup_logger() -> logging.Logger:
@@ -220,7 +252,8 @@ class UniInfoTUI:
         self._parsed_data = QuestionnaireData.from_dataframe(
             self.df,
             questions_map,
-            meta_extractor=_v1_meta_extractor if self.mode == 'v1' else None,
+            meta_extractor=META_EXTRACTORS.get(self.mode),
+            q_num_extractor=_q_num_extractor,
         )
         self._parsed_df_id = id(self.df)
         self._parsed_mode = self.mode
@@ -552,7 +585,7 @@ def view(tui: UniInfoTUI, _id: tuple[str, ...]) -> None:  # FIXME: 查看v2问�
             elif isinstance(ans.value, list):
                 parts = []
                 for item in ans.value:
-                    if isinstance(item, ChosenOption):
+                    if isinstance(item, SelectedOption):
                         txt = item.text
                         if item.additional_text:
                             txt += f' ({item.additional_text})'
@@ -560,7 +593,7 @@ def view(tui: UniInfoTUI, _id: tuple[str, ...]) -> None:  # FIXME: 查看v2问�
                     else:
                         parts.append(str(item))
                 val_str = ' ┋ '.join(parts)
-            elif isinstance(ans.value, ChosenOption):
+            elif isinstance(ans.value, SelectedOption):
                 val_str = ans.value.text
                 if ans.value.additional_text:
                     val_str += f' ({ans.value.additional_text})'
