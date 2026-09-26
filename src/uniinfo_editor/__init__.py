@@ -540,39 +540,25 @@ def mode(tui: UniInfoTUI, version: Literal['v1', 'v2']) -> None:
         logger.info('正在基于新版本的 Schema 题目映射规则刷新缓存数据解析层...')
 
 
-# 这两个命令没有任何 option，放开「未知选项」即可让 - 开头的校名直接当参数
+# 这两个命令除 --id 外没有别的 option，放开「未知选项」即可让 - 开头的校名直接当参数
 _SCHOOL_NAME_CMD = {'context_settings': {'ignore_unknown_options': True}}
 
-
-@cli_group.command(**_SCHOOL_NAME_CMD)
-@click.argument('oldname', metavar='oldName')
-@click.argument('newname', metavar='newName')
-@click.argument('issue_ids', nargs=-1, metavar='[issueId...]')
-@click.pass_obj
-def normalize(
-    tui: UniInfoTUI, oldname: str, newname: str, issue_ids: tuple[str, ...]
-) -> None:
-    """写法归一（简写 / 错别字统一为规范全称）"""
-    if tui.replace_school_name(oldname, newname) is not None:
-        tui.normalize_log.append(
-            ((oldname, newname), list(issue_ids) if issue_ids else None)
-        )
-
-
-@cli_group.command(**_SCHOOL_NAME_CMD)
-@click.option(
+_id_option = click.option(
     '--id',
     'answer_ids',
     multiple=True,
     metavar='ID',
-    help='按答卷 ID 定向改名（可重复）；给出时首个参数即新校名，旧名从数据里读',
+    help='按答卷 ID 定向改学校名（可重复）；给出时首个参数即新校名，旧名从数据里读',
 )
-@click.argument('args', nargs=-1, required=True, metavar='oldName newName [issueId...]')
-@click.pass_obj
-def rename(
-    tui: UniInfoTUI, answer_ids: tuple[str, ...], args: tuple[str, ...]
+
+
+def _apply_school_change(
+    tui: UniInfoTUI,
+    log: list[tuple[tuple[str, str], IssueId]],
+    answer_ids: tuple[str, ...],
+    args: tuple[str, ...],
 ) -> None:
-    """学校正式更名（学校本身改了名，旧名失效）"""
+    """--id 走定向改，否则按校名批量；normalize / rename 共用"""
     if answer_ids:
         if not args:
             logger.error('参数不足：--id 模式下需要提供新校名')
@@ -583,7 +569,7 @@ def rename(
             return
         issue = list(issue_ids) if issue_ids else None
         for old in dict.fromkeys(old_values):
-            tui.rename_log.append(((old, newname), issue))
+            log.append(((old, newname), issue))
         return
 
     if len(args) < 2:
@@ -591,9 +577,29 @@ def rename(
         return
     oldname, newname, *issue_ids = args
     if tui.replace_school_name(oldname, newname) is not None:
-        tui.rename_log.append(
-            ((oldname, newname), list(issue_ids) if issue_ids else None)
-        )
+        log.append(((oldname, newname), list(issue_ids) if issue_ids else None))
+
+
+@cli_group.command(**_SCHOOL_NAME_CMD)
+@_id_option
+@click.argument('args', nargs=-1, required=True, metavar='oldName newName [issueId...]')
+@click.pass_obj
+def normalize(
+    tui: UniInfoTUI, answer_ids: tuple[str, ...], args: tuple[str, ...]
+) -> None:
+    """写法归一（简写 / 错别字统一为规范全称）"""
+    _apply_school_change(tui, tui.normalize_log, answer_ids, args)
+
+
+@cli_group.command(**_SCHOOL_NAME_CMD)
+@_id_option
+@click.argument('args', nargs=-1, required=True, metavar='oldName newName [issueId...]')
+@click.pass_obj
+def rename(
+    tui: UniInfoTUI, answer_ids: tuple[str, ...], args: tuple[str, ...]
+) -> None:
+    """学校正式更名（学校本身改了名，旧名失效）"""
+    _apply_school_change(tui, tui.rename_log, answer_ids, args)
 
 
 @cli_group.command(name='del')
