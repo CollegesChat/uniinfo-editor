@@ -148,7 +148,8 @@ class UniInfoTUI:
     modified_log: dict[
         ID, IssueId
     ]  # 🚀 扁平化：直接映射到 IssueId，不再使用 Stuffs 包装
-    alias_log: list[tuple[tuple[str, str], IssueId]]
+    normalize_log: list[tuple[tuple[str, str], IssueId]]
+    rename_log: list[tuple[tuple[str, str], IssueId]]
     encoding: str | None
 
     def __init__(self) -> None:
@@ -162,7 +163,8 @@ class UniInfoTUI:
         self.data = {}
         self.mode = 'v1'
         self.modified_log = {}
-        self.alias_log = []
+        self.normalize_log = []
+        self.rename_log = []
         self.encoding = None
 
         self.schemas = {
@@ -261,13 +263,49 @@ class UniInfoTUI:
             (str(col) for col in self.df.columns if pattern.match(str(col))), None
         )
 
+    def replace_school_name(self, oldname: str, newname: str) -> int | None:
+        """把学校名列里的 oldname 全量替换为 newname；返回命中条数，数据未就绪返回 None"""
+        if self.df is None:
+            logger.error('基础数据未加载，请执行 load 指令')
+            return None
+
+        school_col = self.get_school_column()
+        if not school_col:
+            logger.error(
+                f'在当前 {self.mode} 模式下未匹配到合法的学校题号（已配置硬编码题号: {SCHOOL_QNUMS.get(self.mode)}）'
+            )
+            return None
+
+        condition = (
+            self.df[school_col].cast(pl.String).str.strip_chars() == oldname.strip()
+        )
+        match_count = condition.sum()
+
+        if match_count == 0:
+            logger.warning(
+                f'未在列 [{school_col}] 中抓取到学校名为 "{oldname}" 的作答记录。'
+            )
+        else:
+            # Polars 不支持原位 .loc 赋值，通过 with_columns 配合 pl.when 进行替换
+            self.df = self.df.with_columns(
+                pl
+                .when(condition)
+                .then(pl.lit(newname))
+                .otherwise(pl.col(school_col))
+                .alias(school_col)
+            )
+            logger.info(
+                f'🎉 成功将列 [{school_col}] 中所有 ({match_count} 处) "{oldname}" 批量变更为 "{newname}"'
+            )
+        return match_count
+
     def _make_fixes_line(self) -> str:
         issue_ids: set[str] = set()
         # 🚀 简化：直接对扁平化的 issue_ids_list 进行解包判定
         for issue_ids_list in self.modified_log.values():
             if issue_ids_list:
                 issue_ids.update(issue_ids_list)
-        for _, issue_ids_list in self.alias_log:
+        for _, issue_ids_list in self.normalize_log + self.rename_log:
             if issue_ids_list:
                 issue_ids.update(issue_ids_list)
         if not issue_ids:
@@ -397,43 +435,29 @@ def mode(tui: UniInfoTUI, version: Literal['v1', 'v2']) -> None:
 @click.argument('newname', metavar='newName')
 @click.argument('issue_ids', nargs=-1, metavar='[issueId...]')
 @click.pass_obj
-def alias(
+def normalize(
     tui: UniInfoTUI, oldname: str, newname: str, issue_ids: tuple[str, ...]
 ) -> None:
-    """学校统一更名"""
-    if tui.df is None:
-        logger.error('基础数据未加载，请执行 load 指令')
-        return
-
-    school_col = tui.get_school_column()
-    if not school_col:
-        logger.error(
-            f'在当前 {tui.mode} 模式下未匹配到合法的学校题号（已配置硬编码题号: {SCHOOL_QNUMS.get(tui.mode)}）'
-        )
-        return
-
-    # 1. 构造一个用于对比的蒙版条件
-    condition = tui.df[school_col].cast(pl.String).str.strip_chars() == oldname.strip()
-    match_count = condition.sum()
-
-    if match_count == 0:
-        logger.warning(
-            f'未在列 [{school_col}] 中抓取到学校名为 "{oldname}" 的作答记录。'
-        )
-    else:
-        # 2. Polars 不支持原位 .loc 赋值，通过 with_columns 配合 pl.when 进行替换
-        tui.df = tui.df.with_columns(
-            pl
-            .when(condition)
-            .then(pl.lit(newname))
-            .otherwise(pl.col(school_col))
-            .alias(school_col)
-        )
-        logger.info(
-            f'🎉 成功将列 [{school_col}] 中所有 ({match_count} 处) "{oldname}" 批量变更为 "{newname}"'
+    """写法归一（简写 / 错别字统一为规范全称）"""
+    if tui.replace_school_name(oldname, newname) is not None:
+        tui.normalize_log.append(
+            ((oldname, newname), list(issue_ids) if issue_ids else None)
         )
 
-    tui.alias_log.append(((oldname, newname), list(issue_ids) if issue_ids else None))
+
+@cli_group.command()
+@click.argument('oldname', metavar='oldName')
+@click.argument('newname', metavar='newName')
+@click.argument('issue_ids', nargs=-1, metavar='[issueId...]')
+@click.pass_obj
+def rename(
+    tui: UniInfoTUI, oldname: str, newname: str, issue_ids: tuple[str, ...]
+) -> None:
+    """学校正式更名（学校本身改了名，旧名失效）"""
+    if tui.replace_school_name(oldname, newname) is not None:
+        tui.rename_log.append(
+            ((oldname, newname), list(issue_ids) if issue_ids else None)
+        )
 
 
 @cli_group.command(name='del')
@@ -560,14 +584,17 @@ def view(tui: UniInfoTUI, _id: tuple[str, ...]) -> None:  # FIXME: 查看v2问�
 def generate(tui: UniInfoTUI, git: bool) -> None:
     """生成修改日志（Markdown 格式）"""
     DELETED = Template('删除了A${id}${issue_part}')
-    ALIASED = Template('添加了新的别名，${old_name} -> ${new_name}${issue_part}')
+    NORMALIZED = Template('统一了简写 / 错别字写法，${old_name} -> ${new_name}${issue_part}')
+    RENAMED = Template('学校正式更名，${old_name} -> ${new_name}${issue_part}')
     ISSUE_PART = Template('，由于${issue_ids}的反馈')
     TEMPLATE = Template("""# 修改日志
 以下是此PR的修改记录：
 ## 删除记录
 ${deleted}
-## 添加别名
-${aliased}
+## 写法归一
+${normalized}
+## 学校更名
+${renamed}
 ${fixes}""")
 
     def _make_issue_part(issue_ids: list[str] | None) -> str:
@@ -577,18 +604,28 @@ ${fixes}""")
         return ISSUE_PART.substitute(issue_ids=issue_ids_str)
 
     deleted: list[str] = []
-    aliased: list[str] = []
+    normalized: list[str] = []
+    renamed: list[str] = []
 
     # 🚀 简化：遍历时可以直接解出 id 和 issue_ids 列表，代码极致干净
     for id, issue_ids in tui.modified_log.items():
         issue_part = _make_issue_part(issue_ids)
         deleted.append(DELETED.substitute(id=id, issue_part=issue_part))
 
-    logger.debug(tui.alias_log)
-    for (old_name, new_name), issue_ids in tui.alias_log:
+    logger.debug(tui.normalize_log)
+    for (old_name, new_name), issue_ids in tui.normalize_log:
         issue_part = _make_issue_part(issue_ids)
-        aliased.append(
-            ALIASED.substitute(
+        normalized.append(
+            NORMALIZED.substitute(
+                old_name=old_name, new_name=new_name, issue_part=issue_part
+            )
+        )
+
+    logger.debug(tui.rename_log)
+    for (old_name, new_name), issue_ids in tui.rename_log:
+        issue_part = _make_issue_part(issue_ids)
+        renamed.append(
+            RENAMED.substitute(
                 old_name=old_name, new_name=new_name, issue_part=issue_part
             )
         )
@@ -596,7 +633,8 @@ ${fixes}""")
     logger.info(
         TEMPLATE.substitute(
             deleted='\n'.join(deleted) if deleted else '无',
-            aliased='\n'.join(aliased) if aliased else '无',
+            normalized='\n'.join(normalized) if normalized else '无',
+            renamed='\n'.join(renamed) if renamed else '无',
             fixes=tui._make_fixes_line() if git else '',
         )
     )
