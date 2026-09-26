@@ -8,7 +8,8 @@ UniInfo Editor 是一个文本用户界面工具，用于管理和编辑大学�
 | ------------------------------------ | ------------------------------------------------------ |
 | `load [data1 data2]`                 | 加载数据文件（默认自动搜寻当前目录 .csv 和 .txt 文件） |
 | `dump [newData] [newData]`           | 导出数据文件（默认覆写）                               |
-| `alias oldName newName [issueId...]` | 学校更名（记录别名/更名）                              |
+| `normalize oldName newName [issueId...]` | 写法归一（简写 / 错别字统一为规范全称）               |
+| `rename oldName newName [issueId...]`| 学校正式更名（学校改名 / 原名填错）                    |
 | `del ID [issueId...]`                | 删除记录                                               |
 | `exit`                               | 退出程序                                               |
 | `generate  [--git]`                  | 生成修改日志（Markdown 格式）                          |
