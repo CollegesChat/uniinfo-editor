@@ -72,12 +72,14 @@ wheels = [
 [[package]]
 name = "data-checker"
 version = "0.1.3"
-source = { directory = "../data-checker" }
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [{ name = "uniinfo-editor", directory = "." }]
+source = { git = "https://github.com/CollegesChat/data-checker#7fae11b0e61dc21c95755a597461285695b8670e" }
+dependencies = [
+    { name = "click" },
+    { name = "hanzi-chaizi" },
+    { name = "opencc-python-reimplemented" },
+    { name = "pypinyin" },
+    { name = "rich" },
+]
 
 [[package]]
 name = "fastexcel"
@@ -100,6 +102,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/d1/e8/3d9626a0b1e50704bfc19df2f69e2b3e7870f43e6cd8509565b5aa32e5b6/fastexcel-0.21.0-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:bce27f751cf1661f823088e89c11375448d19e425e3c3aa993c356720305c873", size = 3888071, upload-time = "2026-08-19T13:00:03.134Z" },
     { url = "https://files.pythonhosted.org/packages/a7/ff/23f43ec08ac44a02798508593f2af5c84bbad58db17da3237428577f5b1b/fastexcel-0.21.0-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:1a5742e598516734740ef4142cf3328d6ef6c8e43947d9a66d6a91a5d9bfa3ec", size = 4041849, upload-time = "2026-08-19T13:00:05.103Z" },
     { url = "https://files.pythonhosted.org/packages/13/90/4b2614123e185f20e386695771898c97a469f39129472db731a2c3d248ad/fastexcel-0.21.0-cp314-cp314t-win_amd64.whl", hash = "sha256:fe52f6053aac6ff3b8cc879052b671af9cb3ada16853b1c8b4bcac44574e4c10", size = 3311557, upload-time = "2026-08-19T13:00:18.614Z" },
+]
+
+[[package]]
+name = "hanzi-chaizi"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/ca/533e8964e1534cf3f545245a4de2a0468b09fe7ecaacf0ad9af2bf54ecaf/hanzi_chaizi-0.4.0.tar.gz", hash = "sha256:c9ad188777066e6dce4477188c9711ae686dc947c59e5447e429bfc0a2f2361d", size = 183128, upload-time = "2025-12-20T08:09:30.247Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/54/22/8590893ca785c9ccd318e28652c4eaca9de33b06f1c3a1a516e4091cfd32/hanzi_chaizi-0.4.0-py3-none-any.whl", hash = "sha256:a33e2c3cb4c7e20a775039e9f66a5124b9cd6c7aa2c4c0118c72a22ba89e92e7", size = 185767, upload-time = "2025-12-20T08:09:28.946Z" },
 ]
 
 [[package]]
@@ -130,6 +141,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/81/b8/c10e96120f1585824a1992655334b49da3924edfb364e84a26cc0ecdb89b/objprint-0.3.0.tar.gz", hash = "sha256:b5d83f9d62db5b95353bb42959106e1cd43010dcaa3eed1ad8d7d0b2df9b2d5a", size = 47481, upload-time = "2024-11-09T00:05:16.73Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ec/af/572825252f16f36eeecbc8e3b721913d2640d69b984fdb8907aa8b4b0975/objprint-0.3.0-py3-none-any.whl", hash = "sha256:489083bfc8baf0526f8fd6af74673799511532636f0ce4141133255ded773405", size = 41619, upload-time = "2024-11-09T00:05:14.852Z" },
+]
+
+[[package]]
+name = "opencc-python-reimplemented"
+version = "0.1.7"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/8d/6d/c6f37eed651dd6b752e50f80a93396cdaa42a6acc6ce05ad7452303ea511/opencc-python-reimplemented-0.1.7.tar.gz", hash = "sha256:4f777ea3461a25257a7b876112cfa90bb6acabc6dfb843bf4d11266e43579dee", size = 482566, upload-time = "2023-02-11T03:58:42.25Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/30/6b/055b7806f320cc8f2cdf23c5f70221c0dc1683fca9ffaf76dfc2ad4b91b6/opencc_python_reimplemented-0.1.7-py2.py3-none-any.whl", hash = "sha256:41b3b92943c7bed291f448e9c7fad4b577c8c2eae30fcfe5a74edf8818493aa6", size = 481813, upload-time = "2023-02-11T03:58:39.66Z" },
 ]
 
 [[package]]
@@ -291,6 +311,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pypinyin"
+version = "0.55.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b4/a4/784cf98c09e0dc22776b0d7d8a4a5b761218bcae4608c2416ce1e167c8af/pypinyin-0.55.0.tar.gz", hash = "sha256:b5711b3a0c6f76e67408ec6b2e3c4987a3a806b7c528076e7c7b86fcf0eaa66b", size = 839836, upload-time = "2025-07-20T12:01:50.657Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b9/7b/4cabc76fcc21c3c7d5c671d8783984d30ac9d3bb387c4ba784fca3cdfa3a/pypinyin-0.55.0-py2.py3-none-any.whl", hash = "sha256:d53b1e8ad2cdb815fb2cb604ed3123372f5a28c6f447571244aca36fc62a286f", size = 840203, upload-time = "2025-07-20T12:01:48.535Z" },
+]
+
+[[package]]
 name = "rich"
 version = "15.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -331,7 +360,6 @@ source = { editable = "." }
 dependencies = [
     { name = "chardet" },
     { name = "click-repl" },
-    { name = "data-checker" },
     { name = "prompt-toolkit" },
     { name = "py-yaml12" },
     { name = "rich" },
@@ -352,8 +380,7 @@ dev = [
 requires-dist = [
     { name = "chardet", specifier = ">=5.2.0" },
     { name = "click-repl", specifier = ">=0.3.0" },
-    { name = "data-checker", directory = "../data-checker" },
-    { name = "data-checker", marker = "extra == 'plugin'", directory = "../data-checker" },
+    { name = "data-checker", marker = "extra == 'plugin'", git = "https://github.com/CollegesChat/data-checker" },
     { name = "prompt-toolkit", specifier = ">=3.0.51" },
     { name = "py-yaml12", specifier = ">=0.1.0" },
     { name = "rich", specifier = ">=14.1.0" },

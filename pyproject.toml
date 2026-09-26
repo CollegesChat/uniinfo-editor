@@ -6,7 +6,6 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "chardet>=5.2.0",
-    "data-checker",
     "click-repl>=0.3.0",
     "prompt-toolkit>=3.0.51",
     "py-yaml12>=0.1.0",
@@ -17,6 +16,7 @@ dependencies = [
 [project.scripts]
 uniinfo_editor = "uniinfo_editor:run"
 
+# data-checker 不在 PyPI 上，只作可选插件（本地装兄弟目录版见 ../dev.sh）
 [project.optional-dependencies]
 plugin = [
     "data-checker @ git+https://github.com/CollegesChat/data-checker",
@@ -27,9 +27,6 @@ members = ["university-information/questionnaires/dist"]
 exclude = [
   "university-information",
 ]
-
-[tool.uv.sources]
-data-checker = { path = "../data-checker" }
 
 [tool.ty.environment]
 python = "./.venv"
