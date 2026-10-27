@@ -5,8 +5,8 @@ description = "University Information Editor"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "chardet>=5.2.0",
-    "click-repl>=0.3.0",
+    "chardet>=7.7.0",
+    "click-repl>=0.4.1",
     "prompt-toolkit>=3.0.51",
     "py-yaml12>=0.1.0",
     "rich>=14.1.0",
