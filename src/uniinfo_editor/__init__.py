@@ -476,7 +476,7 @@ def sorted_files_completion(
 
     return [
         CompletionItem(name)
-        for name in auto_scan.keys()
+        for name in auto_scan
         if name.lower().startswith(incomplete.lower())
     ]
 
@@ -495,7 +495,6 @@ def smart_path(p: Path) -> str:
 @click.group()
 def cli_group() -> None:
     """University Information Editor 命令控制台"""
-    pass
 
 
 @cli_group.command()
@@ -896,8 +895,7 @@ def show_help(ctx: click.Context) -> None:
 
                 desc = cmd_obj.get_short_help_str() or ''
                 commands_info.append((cmd_str, desc))
-                if len(cmd_str) > max_cmd_len:
-                    max_cmd_len = len(cmd_str)
+                max_cmd_len = max(max_cmd_len, len(cmd_str))
 
         padding = max(max_cmd_len + 2, 38)
         for cmd_str, desc in commands_info:
