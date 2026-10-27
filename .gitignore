@@ -207,3 +207,6 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 .vscode/
+
+# 本地一次性核对脚本
+scripts/

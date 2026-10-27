@@ -234,7 +234,7 @@ class UniInfoTUI:
         condition = (
             self.df[school_col].cast(pl.String).str.strip_chars() == oldname.strip()
         )
-        match_count = condition.sum()
+        match_count = int(condition.sum())
 
         if match_count == 0:
             logger.warning(
