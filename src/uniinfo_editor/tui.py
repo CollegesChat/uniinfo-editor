@@ -67,6 +67,12 @@ def make_repl_bindings() -> KeyBindings:
     def _newline(event) -> None:  # type: ignore[no-untyped-def]
         event.current_buffer.newline(copy_margin=False)
 
+    @kb.add('c-d')
+    def _exit(event) -> None:  # type: ignore[no-untyped-def]
+        # 默认行为是 buffer 非空时删除光标处字符，只有空行才 EOF；
+        # 统一成始终退出
+        event.app.exit(exception=EOFError, style='class:aborting')
+
     return kb
 
 
