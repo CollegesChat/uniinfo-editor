@@ -16,7 +16,7 @@ from wenjuanxing_parser.models import (
 )
 
 from .config import DEFAULT_CSVS, IssueId
-from .data_utils import auto_scan, smart_path, sorted_files_completion
+from .data_utils import auto_scan, csv_path_completion, smart_path
 from .logging_setup import logger
 from .plugin.issues import issue_ids_completion
 
@@ -34,7 +34,7 @@ def cli_group() -> None:
     'file',
     type=Path,
     required=False,
-    shell_complete=sorted_files_completion,
+    shell_complete=csv_path_completion,
     metavar='[data.csv]',
 )
 @click.pass_obj
@@ -80,7 +80,7 @@ def load(tui: UniInfoTUI, file: Path | None) -> None:
     'file',
     type=Path,
     required=False,
-    shell_complete=sorted_files_completion,
+    shell_complete=csv_path_completion,
     metavar='[newData.csv]',
 )
 @click.pass_obj

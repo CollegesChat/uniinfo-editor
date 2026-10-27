@@ -3,6 +3,7 @@ import os
 import re
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
+from glob import iglob
 from pathlib import Path
 from typing import Any
 
@@ -91,14 +92,18 @@ def smart_path(p: Path) -> str:
         return str(path)
 
 
-def sorted_files_completion(
+def csv_path_completion(
     ctx: click.Context, param: click.Parameter, incomplete: str
-) -> list:
-    return [
+) -> list[CompletionItem]:
+    """路径导航（iglob）+ 已扫描数据文件名，两路合并补全"""
+    items = [CompletionItem(p) for p in iglob(incomplete + '*')]
+    items += [
         CompletionItem(name)
         for name in auto_scan
         if name.lower().startswith(incomplete.lower())
+        and name not in {i.value for i in items}
     ]
+    return items
 
 
 auto_scan = scan_folders()
