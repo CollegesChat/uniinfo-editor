@@ -45,9 +45,18 @@ class PerLineCompleter(Completer):
         if not line.strip():
             return
         # start_position 是相对光标的偏移量，跟着行一起平移，无需换算
-        yield from self.inner.get_completions(
+        for c in self.inner.get_completions(
             Document(line + document.text_after_cursor, len(line)), complete_event
-        )
+        ):
+            # 路径候选只显示最后一段，避免菜单里重复整条已输入的路径前缀
+            if '/' in c.text:
+                c = Completion(
+                    c.text,
+                    start_position=c.start_position,
+                    display=c.text.rstrip('/').rsplit('/', 1)[-1],
+                    display_meta=c.display_meta,
+                )
+            yield c
 
 
 def make_repl_bindings() -> KeyBindings:
