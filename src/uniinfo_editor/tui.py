@@ -60,7 +60,12 @@ def make_repl_bindings() -> KeyBindings:
 
     @kb.add('enter')
     def _submit(event) -> None:  # type: ignore[no-untyped-def]
-        event.current_buffer.validate_and_handle()
+        # 补全菜单打开时 Enter 选中补全项，菜单关闭才执行
+        buffer = event.current_buffer
+        if buffer.complete_state:
+            buffer.apply_completion(buffer.complete_state.current_completion)
+        else:
+            buffer.validate_and_handle()
 
     @kb.add('c-j')
     @kb.add('escape', 'enter')
