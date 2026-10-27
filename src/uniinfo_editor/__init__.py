@@ -149,8 +149,7 @@ def setup_logger() -> logging.Logger:
     ch.setFormatter(logging.Formatter('%(message)s'))
 
     now_str = datetime.now().strftime('%Y-%m-%d_%H-%M')
-    if not Path('logs').exists():
-        Path('logs').mkdir()
+    Path('logs').mkdir(exist_ok=True)
     filename = f'./logs/uniinfo - {now_str}.log'
     fh = logging.FileHandler(filename, encoding='utf-8')
     fh.setLevel(logging.DEBUG)
@@ -162,21 +161,14 @@ def setup_logger() -> logging.Logger:
 
 
 def scan_folders(*folders: str) -> dict[str, Path]:
-    pattern = {'.csv'}
     if not folders:
         folders = ('university-information', 'datas')
 
     gens: list[Iterator[Path]] = [
-        Path(folder).rglob('*')
-        for folder in folders
-        if Path(folder).exists() and Path(folder).is_dir()
+        Path(folder).rglob('*') for folder in folders if Path(folder).is_dir()
     ]
 
-    ret: dict[str, Path] = {}
-    for file in itertools.chain(*gens):
-        if file.suffix in pattern:
-            ret[file.name] = file
-    return ret
+    return {file.name: file for file in itertools.chain(*gens) if file.suffix == '.csv'}
 
 
 class PerLineCompleter(Completer):
@@ -724,7 +716,7 @@ def view(
                 '',
             )
 
-        for q_num in sorted(resp.answers.keys()):
+        for q_num in sorted(resp.answers):
             ans: UserAnswer = resp.answers[q_num]
 
             val_str = ''
@@ -789,37 +781,35 @@ ${fixes}""")
         issue_ids_str = ','.join(f' #{i} ' for i in issue_ids)
         return ISSUE_PART.substitute(issue_ids=issue_ids_str)
 
-    deleted: list[str] = []
-    normalized: list[str] = []
-    renamed: list[str] = []
-
-    # 🚀 简化：遍历时可以直接解出 id 和 issue_ids 列表，代码极致干净
-    for id, issue_ids in tui.modified_log.items():
-        issue_part = _make_issue_part(issue_ids)
-        deleted.append(DELETED.substitute(id=id, issue_part=issue_part))
+    deleted: list[str] = [
+        DELETED.substitute(id=id, issue_part=_make_issue_part(issue_ids))
+        for id, issue_ids in tui.modified_log.items()
+    ]
 
     logger.debug(tui.normalize_log)
-    for (old_name, new_name), issue_ids in tui.normalize_log:
-        issue_part = _make_issue_part(issue_ids)
-        normalized.append(
-            NORMALIZED.substitute(
-                old_name=old_name, new_name=new_name, issue_part=issue_part
-            )
+    normalized: list[str] = [
+        NORMALIZED.substitute(
+            old_name=old_name,
+            new_name=new_name,
+            issue_part=_make_issue_part(issue_ids),
         )
+        for (old_name, new_name), issue_ids in tui.normalize_log
+    ]
 
     logger.debug(tui.rename_log)
-    for (old_name, new_name), issue_ids in tui.rename_log:
-        issue_part = _make_issue_part(issue_ids)
-        renamed.append(
-            RENAMED.substitute(
-                old_name=old_name, new_name=new_name, issue_part=issue_part
-            )
+    renamed: list[str] = [
+        RENAMED.substitute(
+            old_name=old_name,
+            new_name=new_name,
+            issue_part=_make_issue_part(issue_ids),
         )
+        for (old_name, new_name), issue_ids in tui.rename_log
+    ]
 
     md = TEMPLATE.substitute(
-        deleted='\n'.join(deleted) if deleted else '无',
-        normalized='\n'.join(normalized) if normalized else '无',
-        renamed='\n'.join(renamed) if renamed else '无',
+        deleted='\n'.join(deleted) or '无',
+        normalized='\n'.join(normalized) or '无',
+        renamed='\n'.join(renamed) or '无',
         fixes=tui._make_fixes_line() if git else '',
     )
     logger.info(md, extra={'no_console': True})
@@ -845,7 +835,6 @@ def show_help(ctx: click.Context) -> None:
         click.echo('命令列表:')
 
         commands_info: list[tuple[str, str]] = []
-        max_cmd_len = 0
 
         for subcommand in sorted(parent_cmd.list_commands(ctx.parent)):
             if subcommand == '?':
@@ -862,12 +851,8 @@ def show_help(ctx: click.Context) -> None:
                 else:
                     for param in cmd_obj.params:
                         if isinstance(param, click.Argument):
-                            label = param.metavar if param.metavar else param.name
-                            if param.metavar and (
-                                ' ' in param.metavar
-                                or '[' in param.metavar
-                                or ']' in param.metavar
-                            ):
+                            label = param.metavar or param.name
+                            if param.metavar and any(c in param.metavar for c in ' []'):
                                 arg_pieces.append(param.metavar)
                             else:
                                 if param.nargs == -1:
@@ -894,9 +879,8 @@ def show_help(ctx: click.Context) -> None:
 
                 desc = cmd_obj.get_short_help_str() or ''
                 commands_info.append((cmd_str, desc))
-                max_cmd_len = max(max_cmd_len, len(cmd_str))
 
-        padding = max(max_cmd_len + 2, 38)
+        padding = max(max((len(c) for c, _ in commands_info), default=0) + 2, 38)
         for cmd_str, desc in commands_info:
             click.echo(f'{cmd_str.ljust(padding)}-- {desc}')
 
