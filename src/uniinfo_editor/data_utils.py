@@ -2,15 +2,15 @@ import itertools
 import os
 import re
 from collections.abc import Callable, Iterator
-from datetime import datetime, timedelta
+from datetime import datetime
 from glob import iglob
 from pathlib import Path
 from typing import Any
 
 import click
 from click.shell_completion import CompletionItem
+from wenjuanxing_parser.constants import MISSING_BASIC_DATA_KWARGS
 from wenjuanxing_parser.models import (
-    IP,
     BasicData,
 )
 
@@ -45,10 +45,7 @@ def _make_meta_extractor(
         return _LegacyBasicData(
             answer_date=_parse_answer_date(row[date_col]),
             num=int(row[num_col]),
-            time_used=timedelta(0),
-            source='null',
-            source_detail='null',
-            ip=IP(address='127.0.0.1', location='null'),
+            **MISSING_BASIC_DATA_KWARGS,
         )
 
     return _extractor
