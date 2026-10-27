@@ -46,9 +46,12 @@ build-backend = "setuptools.build_meta"
 
 [tool.ruff]
 line-length = 88
+# scripts/ 是本地一次性核对脚本，不参与 lint
+extend-exclude = ["scripts"]
 
 [tool.ruff.lint]
-ignore = ["Q"]
+# EXE002: 工作区在 NTFS-3G 上，可执行位不可靠，chmod -x 无法持久化
+ignore = ["Q", "EXE002"]
 
 [tool.ruff.format]
 quote-style = "preserve"

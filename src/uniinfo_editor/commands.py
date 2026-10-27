@@ -71,7 +71,7 @@ def load(tui: UniInfoTUI, file: Path | None) -> None:
     try:
         tui.df = pl.read_csv(tui.csv, encoding=encoding)
         logger.info(f'CSV 文件加载完成，基础数据条目数: {len(tui.df)}')
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error(f'CSV 加载失败: {e!r}')
 
 
@@ -102,7 +102,7 @@ def dump(tui: UniInfoTUI, file: Path | None) -> None:
         logger.info(
             f'CSV: 已成功写入 {len(tui.df)} 行完整数据至 -> {smart_path(target_csv)}'
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error(f'导出 CSV 失败: {e!r}')
 
 
