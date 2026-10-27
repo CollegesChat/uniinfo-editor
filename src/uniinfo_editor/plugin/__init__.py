@@ -45,5 +45,5 @@ def load_installed_plugins(cli_group: click.Group) -> None:
 
             cli_group.add_command(PLUGIN_COMMANDS[cmd_name])
             logger.info(f'✨ 成功激活插件库指令: [bold green]{cmd_name}[/bold green]')
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f'加载插件库 {ep.name} 失败: {e!r}')

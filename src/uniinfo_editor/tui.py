@@ -149,7 +149,7 @@ class UniInfoTUI:
                     continue
                 except ValueError:
                     logger.error('语法错误: 请检查闭合引号')
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     logger.exception(f'系统内部错误: {e}')
 
     def _get_parsed_data(self) -> QuestionnaireData | None:
