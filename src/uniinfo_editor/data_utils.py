@@ -1,4 +1,5 @@
 import itertools
+import os
 import re
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
@@ -67,9 +68,14 @@ def _q_num_extractor(col: Any) -> int | None:
 
 
 def scan_folders(*folders: str) -> dict[str, Path]:
+    """扫描指定目录中的CSV文件，返回文件名到路径的映射"""
     if not folders:
-        folders = ('university-information', 'datas')
-
+        # 基于 shell 的 $PWD（逻辑路径，保留符号链接）的上一级拼接。
+        # 不能用 '..' 字符串：内核会先解引用符号链接再处理 '..'，
+        # 导致找到物理路径的兄弟目录。Path.parent 是纯字符串操作，无此问题。
+        # Windows 无 $PWD，兜底 cwd。
+        base = Path(os.environ.get('PWD') or os.getcwd())
+        folders = (str(base.parent / 'university-information/data'),)
     gens: list[Iterator[Path]] = [
         Path(folder).rglob('*') for folder in folders if Path(folder).is_dir()
     ]
