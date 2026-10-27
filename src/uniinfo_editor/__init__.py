@@ -15,6 +15,8 @@ import polars as pl
 from click import Group
 from click_repl import ClickCompleter
 from prompt_toolkit import PromptSession
+from prompt_toolkit.completion import CompleteEvent, Completer, Completion
+from prompt_toolkit.document import Document
 from prompt_toolkit.key_binding import KeyBindings
 from rich.console import Console
 from rich.logging import RichHandler
@@ -177,6 +179,28 @@ def scan_folders(*folders: str) -> dict[str, Path]:
     return ret
 
 
+class PerLineCompleter(Completer):
+    '''补全只看当前行。
+
+    ClickCompleter 会把整个 buffer 当一条命令解析，多行时前面几行的词会污染参数，
+    刚换行的空行更是直接输出全部命令。
+    '''
+
+    def __init__(self, inner: Completer) -> None:
+        self.inner = inner
+
+    def get_completions(
+        self, document: Document, complete_event: CompleteEvent
+    ) -> Iterator[Completion]:
+        line = document.current_line_before_cursor
+        if not line.strip():
+            return
+        # start_position 是相对光标的偏移量，跟着行一起平移，无需换算
+        yield from self.inner.get_completions(
+            Document(line + document.text_after_cursor, len(line)), complete_event
+        )
+
+
 def make_repl_bindings() -> KeyBindings:
     """Enter 提交执行，Ctrl-J / Alt-Enter 只换行。
 
@@ -192,7 +216,7 @@ def make_repl_bindings() -> KeyBindings:
     @kb.add('c-j')
     @kb.add('escape', 'enter')
     def _newline(event) -> None:  # type: ignore[no-untyped-def]
-        event.current_buffer.newline()
+        event.current_buffer.newline(copy_margin=False)
 
     return kb
 
@@ -215,7 +239,7 @@ class UniInfoTUI:
         ctx = click.Context(cli_group)
         self.completer = ClickCompleter(cli_group, ctx)
         self.session = PromptSession(
-            completer=self.completer,
+            completer=PerLineCompleter(self.completer),
             multiline=True,
             key_bindings=make_repl_bindings(),
         )
