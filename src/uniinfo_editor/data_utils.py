@@ -96,7 +96,12 @@ def csv_path_completion(
     ctx: click.Context, param: click.Parameter, incomplete: str
 ) -> list[CompletionItem]:
     """路径导航（iglob）+ 已扫描数据文件名，两路合并补全"""
-    items = [CompletionItem(p) for p in iglob(incomplete + '*')]
+    # iglob 结果只保留目录和 CSV 文件，避免噪杂
+    items = [
+        CompletionItem(p)
+        for p in iglob(incomplete + '*')
+        if Path(p).is_dir() or p.endswith('.csv')
+    ]
     items += [
         CompletionItem(name)
         for name in auto_scan
