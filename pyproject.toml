@@ -39,6 +39,15 @@ invalid-assignment = "ignore"
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+ignore = ["Q"]
+
+[tool.ruff.format]
+quote-style = "preserve"
+
 [dependency-groups]
 dev = [
     "viztracer>=1.1.1",
