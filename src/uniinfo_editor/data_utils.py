@@ -112,6 +112,7 @@ def csv_path_completion(
         if name.lower().startswith(incomplete.lower())
         and name not in {i.value for i in items}
     ]
+    items.sort(key=lambda i: i.value.lower())
     return items
 
 

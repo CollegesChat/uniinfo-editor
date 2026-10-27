@@ -28,7 +28,7 @@ def _load_issues_once() -> None:
     if _issues_load_failed:
         return
     try:
-        from github import Github, GithubRetry
+        from github import Github, GithubRetry  # ty: ignore[unresolved-import]  # 可选依赖，未装时静默降级
     except ImportError:
         return  # 未装 issues 插件，静默跳过
 
