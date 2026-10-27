@@ -103,7 +103,9 @@ def csv_path_completion(
     items = []
     for p in iglob(os.path.join(search_dir, prefix + '*')):
         name = os.path.basename(p)
-        if not (os.path.isdir(p) or name.endswith('.csv')):
+        if os.path.isdir(p):
+            name += '/'  # 目录加尾随斜杠，选中后可继续下钻
+        elif not name.endswith('.csv'):
             continue
         items.append(CompletionItem(f'{dirname}/{name}' if dirname else name))
     items += [
