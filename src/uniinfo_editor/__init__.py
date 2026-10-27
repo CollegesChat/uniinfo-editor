@@ -391,8 +391,7 @@ class UniInfoTUI:
         else:
             # Polars 不支持原位 .loc 赋值，通过 with_columns 配合 pl.when 进行替换
             self.df = self.df.with_columns(
-                pl
-                .when(condition)
+                pl.when(condition)
                 .then(pl.lit(newname))
                 .otherwise(pl.col(school_col))
                 .alias(school_col)
@@ -515,9 +514,7 @@ def load(tui: UniInfoTUI, file: Path | None) -> None:
                 tui.csv = auto_scan[name]
                 break
         else:
-            logger.error(
-                f'自动加载出错，请确保当前目录下存在 {"/".join(candidates)}'
-            )
+            logger.error(f'自动加载出错，请确保当前目录下存在 {"/".join(candidates)}')
             return
     elif file.suffix == '.csv':
         # 补全给的是文件名，真实路径在 auto_scan 里
@@ -644,9 +641,7 @@ def normalize(
 @_id_option
 @click.argument('args', nargs=-1, required=True, metavar='oldName newName [issueId...]')
 @click.pass_obj
-def rename(
-    tui: UniInfoTUI, answer_ids: tuple[str, ...], args: tuple[str, ...]
-) -> None:
+def rename(tui: UniInfoTUI, answer_ids: tuple[str, ...], args: tuple[str, ...]) -> None:
     """学校正式更名（学校本身改了名，旧名失效）"""
     _apply_school_change(tui, tui.rename_log, answer_ids, args)
 
@@ -676,7 +671,9 @@ def delete_record(tui: UniInfoTUI, id: str, issue_ids: tuple[str, ...]) -> None:
 @cli_group.command()
 @click.argument('_id', nargs=-1, required=True, metavar='ID')
 @click.pass_obj
-def view(tui: UniInfoTUI, _id: tuple[str, ...]) -> None:  # FIXME: 查看v2问卷会读取v1数据
+def view(
+    tui: UniInfoTUI, _id: tuple[str, ...]
+) -> None:  # FIXME: 查看v2问卷会读取v1数据
     """查看一条或多条数据记录（集成动态弱校验规则状态）"""
     qid_to_idx = tui.id_to_row_index()
     if qid_to_idx is None:
@@ -771,7 +768,9 @@ def view(tui: UniInfoTUI, _id: tuple[str, ...]) -> None:  # FIXME: 查看v2问�
 def generate(tui: UniInfoTUI, git: bool) -> None:
     """生成修改日志（Markdown 格式）"""
     DELETED = Template('删除了A${id}${issue_part}')
-    NORMALIZED = Template('统一了简写 / 错别字写法，${old_name} -> ${new_name}${issue_part}')
+    NORMALIZED = Template(
+        '统一了简写 / 错别字写法，${old_name} -> ${new_name}${issue_part}'
+    )
     RENAMED = Template('学校正式更名，${old_name} -> ${new_name}${issue_part}')
     ISSUE_PART = Template('，由于${issue_ids}的反馈')
     TEMPLATE = Template("""# 修改日志
