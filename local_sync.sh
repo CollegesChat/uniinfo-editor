@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 本地联调：跳过 git 版 data-checker，直接装兄弟目录本地 editable 版。
-# 默认 uv sync --extra plugin 走 git URL；本地改 data-checker 时跑本脚本。
+# 默认 uv sync --extra data-checker 走 git URL；本地改 data-checker 时跑本脚本。
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,8 +12,8 @@ PLUGIN_DIR="$SCRIPT_DIR/../data-checker"
 
 cd "$SCRIPT_DIR"
 
-echo "==> uv sync --extra plugin --no-install-package data-checker"
-uv sync --extra plugin --no-install-package data-checker
+echo "==> uv sync --extra data-checker --no-install-package data-checker"
+uv sync --extra data-checker --no-install-package data-checker
 
 echo "==> 安装本地 editable data-checker"
 uv pip install -e "$PLUGIN_DIR"

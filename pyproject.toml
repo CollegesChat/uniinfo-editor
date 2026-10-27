@@ -16,10 +16,15 @@ dependencies = [
 [project.scripts]
 uniinfo_editor = "uniinfo_editor:run"
 
-# data-checker 不在 PyPI 上，只作可选插件（本地装兄弟目录版见 ../dev.sh）
+# 可选插件：
+#   data-checker 不在 PyPI 上，走 git 直连（本地装兄弟目录版见 ./local_sync.sh）
+#   issues 提供 GitHub issue 号 Tab 补全（依赖 pygithub）
 [project.optional-dependencies]
-plugin = [
+data-checker = [
     "data-checker @ git+https://github.com/CollegesChat/data-checker",
+]
+issues = [
+    "pygithub>=2.4",
 ]
 
 [tool.uv.workspace]
