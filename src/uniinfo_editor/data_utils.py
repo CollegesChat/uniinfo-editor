@@ -95,13 +95,20 @@ def smart_path(p: Path) -> str:
 def csv_path_completion(
     ctx: click.Context, param: click.Parameter, incomplete: str
 ) -> list[CompletionItem]:
-    """路径导航（iglob）+ 已扫描数据文件名，两路合并补全"""
-    # iglob 结果只保留目录和 CSV 文件，避免噪杂
-    items = [
-        CompletionItem(p)
-        for p in iglob(incomplete + '*')
-        if Path(p).is_dir() or p.endswith('.csv')
-    ]
+    """路径导航 + 已扫描数据文件名，两路合并补全"""
+    dirname, _, prefix = incomplete.rpartition('/')
+    # 进程 cwd 是符号链接解析后的物理路径，直接拿 '..' 相对路径 glob 会
+    # 被内核先解引用符号链接而找不到兄弟目录。这里基于 shell 的逻辑 PWD
+    # 用词法 normpath 拼出搜索目录，候选文本再按用户输入的 dirname 拼回，
+    # 保证补全结果与用户输入形式一致。
+    base = Path(os.environ.get('PWD') or os.getcwd())
+    search_dir = os.path.normpath(os.path.join(base, dirname)) if dirname else base
+    items = []
+    for p in iglob(os.path.join(search_dir, prefix + '*')):
+        name = os.path.basename(p)
+        if not (os.path.isdir(p) or name.endswith('.csv')):
+            continue
+        items.append(CompletionItem(f'{dirname}/{name}' if dirname else name))
     items += [
         CompletionItem(name)
         for name in auto_scan
