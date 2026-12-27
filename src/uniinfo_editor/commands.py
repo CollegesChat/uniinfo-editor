@@ -44,35 +44,35 @@ def load(tui: UniInfoTUI, file: Path | None) -> None:
         candidates = DEFAULT_CSVS.get(tui.mode, ())
         for name in candidates:
             if name in auto_scan:
-                tui.csv = auto_scan[name]
+                source_csv = auto_scan[name]
                 break
         else:
             logger.error(f'自动加载出错，请确保当前目录下存在 {"/".join(candidates)}')
             return
     elif file.suffix == '.csv':
         # 补全给的是文件名，真实路径在 auto_scan 里
-        tui.csv = file if file.exists() else auto_scan.get(file.name, file)
+        source_csv = file if file.exists() else auto_scan.get(file.name, file)
     else:
         logger.error('参数错误: 只能加载扩展名为 .csv 的问卷数据文件')
         return
 
-    if not tui.csv.exists():
-        logger.error(f'文件不存在: {smart_path(tui.csv)}')
+    if not source_csv.exists():
+        logger.error(f'文件不存在: {smart_path(source_csv)}')
         return
 
-    logger.info(f'加载文件: CSV = {smart_path(tui.csv)}')
-
-    with open(tui.csv, 'rb') as f:
-        chunk = f.read(1000)
-        encoding = chardet.detect(chunk)['encoding'] or 'utf-8'
-    tui.encoding = encoding
-    logger.warning(f'CSV 文件加载中，编码: {encoding}')
-
+    logger.info(f'加载文件: CSV = {smart_path(source_csv)}')
     try:
-        tui.df = pl.read_csv(tui.csv, encoding=encoding)
-        logger.info(f'CSV 文件加载完成，基础数据条目数: {len(tui.df)}')
+        with open(source_csv, 'rb') as f:
+            chunk = f.read(1000)
+            encoding = chardet.detect(chunk)['encoding'] or 'utf-8'
+        logger.warning(f'CSV 文件加载中，编码: {encoding}')
+        df = pl.read_csv(source_csv, encoding=encoding)
     except Exception as e:  # noqa: BLE001
         logger.error(f'CSV 加载失败: {e!r}')
+        return
+
+    tui.csv, tui.encoding, tui.df = source_csv, encoding, df
+    logger.info(f'CSV 文件加载完成，基础数据条目数: {len(df)}')
 
 
 @cli_group.command()
