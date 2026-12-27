@@ -178,10 +178,10 @@ class UniInfoTUI:
             return None
 
         cached = getattr(self, '_parsed_data', None)
-        cache_df = getattr(self, '_parsed_df_id', None)
+        cache_df = getattr(self, '_parsed_df', None)
         cache_mode = getattr(self, '_parsed_mode', None)
 
-        if cached is not None and cache_df is id(self.df) and cache_mode == self.mode:
+        if cached is not None and cache_df is self.df and cache_mode == self.mode:
             return cached
 
         questions_map = self.schemas.get(self.mode, {})
@@ -191,19 +191,19 @@ class UniInfoTUI:
             meta_extractor=META_EXTRACTORS.get(self.mode),
             q_num_extractor=_q_num_extractor,
         )
-        self._parsed_df_id = id(self.df)
+        self._parsed_df = self.df
         self._parsed_mode = self.mode
         self._response_cache = {}
         return self._parsed_data
 
     def get_parsed_response(self, idx: Any) -> Any | None:
         """View 层辅助函数：根据 Polars DataFrame 行索引按需（懒加载）解析单条答卷数据"""
-        if idx in getattr(self, '_response_cache', {}):
-            return self._response_cache[idx]
-
         parsed = self._get_parsed_data()
         if parsed is None:
             return None
+
+        if idx in self._response_cache:
+            return self._response_cache[idx]
 
         try:
             res_obj = parsed[idx]
